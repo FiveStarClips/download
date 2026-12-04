@@ -1,0 +1,25 @@
+# Copies the live installer from the website into a GitHub release. Run by hand from the Actions tab.
+name: Add the installer to a release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, for example 1.0.8"
+        required: true
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch from fivestarclips.app, check it, attach it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o version.json https://fivestarclips.app/version.json
+          test "$(jq -r .version version.json)" = "$VER"
+          curl -fsSL --retry 3 -o ClipStudio-Setup.exe https://fivestarclips.app/downloads/ClipStudio-Setup.exe
+          echo "$(jq -r .sha256 version.json)  ClipStudio-Setup.exe" | sha256sum -c -
+          gh release upload "v$VER" ClipStudio-Setup.exe --repo "$GITHUB_REPOSITORY" --clobber
